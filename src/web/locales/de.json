@@ -1379,6 +1379,8 @@
       "dragHint": "Auf eine Bohrung ziehen, um zu verbinden"
     },
     "wirePropertiesTitle": "Drahteigenschaften",
+    "labelStyleTitle": "Stil der Beschriftung",
+    "noteStyleTitle": "Stil der Notiz",
     "wireColor": "Farbe",
     "wireLayout": "Verlaufsart",
     "count": {
@@ -1403,6 +1405,7 @@
       "putMeterAway": "Wegräumen",
       "removeBoard": "Steckbrett entfernen",
       "editText": "Text bearbeiten",
+      "style": "Stil…",
       "remove": "Entfernen",
       "removeSignal": "Signal entfernen",
       "deleteSignal": "Signal löschen",
@@ -1838,6 +1841,10 @@
   },
   "properties": {
     "close": "Eigenschaften schließen",
+    "colorPicker": {
+      "none": "Standard",
+      "custom": "Eigene Farbe…"
+    },
     "name": "Name",
     "description": "Beschreibung",
     "field": {
@@ -1846,6 +1853,9 @@
       "hz": "Frequenz",
       "size": "Größe",
       "imageSource": "Image-Datei",
+      "annotationSize": "Textgröße",
+      "annotationColor": "Textfarbe",
+      "annotationBackground": "Hintergrund",
       "type": "Typ",
       "rest": "Standardwert",
       "connection": "Verbindung",

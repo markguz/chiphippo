@@ -170,7 +170,7 @@
 import { t, tf } from "../i18n.js";
 import { el, svgEl } from "../dom.js";
 import { PopupManager } from "../popup-manager.js";
-import { buildColorSwatches } from "./color-swatches.js";
+import { buildColorSwatches, buildCssColorPicker } from "./color-swatches.js";
 import { buildSegmented } from "./segmented-picker.js";
 import { buildValueCombobox } from "./value-combobox.js";
 import { buildPresetField } from "./preset-field.js";
@@ -487,6 +487,16 @@ function buildControl(field, value, onChange, ctx) {
       onPick: (v) => onChange(field.key, v),
     });
   }
+  if (field.type === "css-color") {
+    return buildCssColorPicker({
+      colors: field.options,
+      value: value ?? null,
+      ariaLabel: fieldLabel(field),
+      noneLabel: t("properties.colorPicker.none"),
+      customLabel: t("properties.colorPicker.custom"),
+      onPick: (v) => onChange(field.key, v),
+    });
+  }
   if (field.type === "select") {
     return buildSelect(field, value, (v) => onChange(field.key, v), ctx?.values); // prettier-ignore
   }
@@ -687,10 +697,11 @@ export class PartPropertiesDialog {
    *   open lifetime; an empty list keeps the section out of the card
    *   entirely. Omit it for a subject that can't have a fault at all — a
    *   board, a wire, a desktop, the project.
-   * @param {{name?: object, description?: object}} [opts.universal] - more
-   *   about the Name/Description pair (`maxLength`, `refused`,
+   * @param {{name?: object, description?: object}|false} [opts.universal] -
+   *   more about the Name/Description pair (`maxLength`, `refused`,
    *   `disabledWhen`, and for Name `validate(text)` → a reason or null — see
    *   buildTextInput), merged into the two fields every card leads with.
+   *   `false` drops the pair altogether (an annotation's Style card).
    * @param {{event: string, values: () => object|null}} [opts.follow] -
    *   values that can change ELSEWHERE while the card is open (a custom
    *   chip's part number and description, which the chip designer edits
@@ -712,9 +723,15 @@ export class PartPropertiesDialog {
     if (PartPropertiesDialog.#open) return;
     PartPropertiesDialog.#open = true;
 
-    const allFields = fields.length
-      ? [...nameDescriptionFields(universal), { type: "separator" }, ...fields]
-      : nameDescriptionFields(universal);
+    // `universal: false` leaves the Name/Description pair off entirely, for a
+    // subject that has no name of its own to give — an annotation, whose text
+    // already IS what it is called — so the card holds only `fields`.
+    const allFields =
+      universal === false
+        ? fields
+        : fields.length
+          ? [...nameDescriptionFields(universal), { type: "separator" }, ...fields] // prettier-ignore
+          : nameDescriptionFields(universal);
     const fireAction = (key, fieldKey) => {
       PopupManager.close();
       onAction?.(key, fieldKey);

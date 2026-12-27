@@ -10,7 +10,7 @@
       "name": "74LS32",
       "description": "Quad 2-input OR",
       "doc": {
-        "version": 15,
+        "version": 16,
         "boards": [
           {
             "id": "bb1",

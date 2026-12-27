@@ -10,7 +10,7 @@
       "name": "74LS73",
       "description": "Dual JK flip-flop, clear",
       "doc": {
-        "version": 15,
+        "version": 16,
         "boards": [
           {
             "id": "bb1",
@@ -516,7 +516,7 @@
       "name": "74LS74",
       "description": "Dual D flip-flop",
       "doc": {
-        "version": 15,
+        "version": 16,
         "boards": [
           {
             "id": "bb1",
@@ -944,7 +944,7 @@
       "name": "74LS76",
       "description": "Dual JK flip-flop, preset & clear",
       "doc": {
-        "version": 15,
+        "version": 16,
         "boards": [
           {
             "id": "bb1",
@@ -1470,7 +1470,7 @@
       "name": "74LS107",
       "description": "Dual JK flip-flop, clear",
       "doc": {
-        "version": 15,
+        "version": 16,
         "boards": [
           {
             "id": "bb1",
@@ -1976,7 +1976,7 @@
       "name": "74LS175",
       "description": "Quad D flip-flop",
       "doc": {
-        "version": 15,
+        "version": 16,
         "boards": [
           {
             "id": "bb1",
@@ -2548,7 +2548,7 @@
       "name": "74LS112",
       "description": "Dual JK flip-flop, preset & clear",
       "doc": {
-        "version": 15,
+        "version": 16,
         "boards": [
           {
             "id": "bb1",
@@ -3066,7 +3066,7 @@
       "name": "74LS174",
       "description": "Hex D flip-flop",
       "doc": {
-        "version": 15,
+        "version": 16,
         "boards": [
           {
             "id": "bb1",
@@ -3812,7 +3812,7 @@
       "name": "74LS273",
       "description": "Octal D flip-flop, clear",
       "doc": {
-        "version": 15,
+        "version": 16,
         "boards": [
           {
             "id": "bb1",

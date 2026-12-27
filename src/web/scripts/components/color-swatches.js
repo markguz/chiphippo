@@ -70,3 +70,92 @@ export function buildColorSwatches({ colors, value, onPick, ariaLabel }) {
     buttons,
   );
 }
+
+/**
+ * A row of swatches over CSS colors the caller names, for a value that is a
+ * color ITSELF rather than one of the eight wire-palette tokens — an
+ * annotation's text color and background (the Style dialog). Beyond
+ * `buildColorSwatches` it carries two things a wire color has no need of:
+ *
+ *  - a "none" swatch first, which picks `null` — the theme's own text color
+ *    or no fill, the default, which is stored as nothing at all; and
+ *  - a native color input last, for a color the palette lacks. A value that is
+ *    not one of the swatches is shown on it, ringed, so what is on the desk is
+ *    always what the row says.
+ *
+ * Clicking a swatch re-rings the row in place and calls `onPick`; the native
+ * input calls it live as the picker moves (the caller coalesces those into one
+ * undo step).
+ * @param {object} opts
+ * @param {{value: string, label: string}[]} opts.colors - the palette, in
+ *   order; `value` is what is stored, `label` the tooltip.
+ * @param {string|null} opts.value - the current color, or null for none.
+ * @param {(color: string|null) => void} opts.onPick
+ * @param {string} opts.noneLabel - the none swatch's tooltip (translated).
+ * @param {string} opts.customLabel - the native input's tooltip (translated).
+ * @param {string} [opts.ariaLabel] - label for the radiogroup.
+ */
+export function buildCssColorPicker({
+  colors,
+  value,
+  onPick,
+  noneLabel,
+  customLabel,
+  ariaLabel,
+}) {
+  const same = (a, b) => a != null && b != null && a.toLowerCase() === b.toLowerCase(); // prettier-ignore
+  const inPalette = (v) => colors.some((c) => same(c.value, v));
+  const buttons = [];
+  const custom = el("input", {
+    type: "color",
+    class: "color-swatch color-swatch--custom",
+    title: customLabel,
+    "aria-label": customLabel,
+    // A native input accepts only #rrggbb; anything else it would show as
+    // black, so it starts on a neutral grey until the user picks.
+    value: /^#[0-9a-f]{6}$/i.test(value ?? "") ? value : "#808080",
+  });
+  const mark = (picked) => {
+    for (const b of buttons) {
+      const selected =
+        b === custom
+          ? picked != null && !inPalette(picked)
+          : same(b.dataset.color ?? null, picked) ||
+            (b.dataset.color == null && picked == null);
+      b.classList.toggle("color-swatch--selected", selected);
+      b.setAttribute("aria-pressed", String(selected));
+    }
+  };
+  const swatch = (color, title, extra = "") => {
+    const btn = el("button", {
+      class: `color-swatch${extra}`,
+      type: "button",
+      dataset: color == null ? {} : { color },
+      title,
+      "aria-label": title,
+      onClick: () => {
+        mark(color);
+        onPick(color);
+      },
+    });
+    if (color != null) btn.style.setProperty("--wire-color", color);
+    return btn;
+  };
+  buttons.push(swatch(null, noneLabel, " color-swatch--none"));
+  for (const c of colors) buttons.push(swatch(c.value, c.label));
+  buttons.push(custom);
+  custom.addEventListener("input", () => {
+    mark(custom.value);
+    onPick(custom.value);
+  });
+  mark(value ?? null);
+  return el(
+    "div",
+    {
+      class: "color-swatches color-swatches--wrap",
+      role: "radiogroup",
+      "aria-label": ariaLabel,
+    },
+    buttons,
+  );
+}

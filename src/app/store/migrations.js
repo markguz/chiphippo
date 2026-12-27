@@ -67,13 +67,19 @@
  *   that — whose clocks were wired `out` (and maybe `gnd`) and nothing else —
  *   gets a jumper from each clock's `vcc` to the + rail of the supply it
  *   already uses (and from `gnd` to its − rail, when that was never wired).
+ * v15 → v16 gives a label or note an optional `fontSize` and `background`
+ *   (the Style… dialog; `color`, the text color, was already stored). No
+ *   doc-level state, a pure version bump — absence IS the old look. The bump
+ *   still earns its keep: an older build's loader rebuilds every annotation
+ *   from a whitelist, so it would silently strip the new fields on its next
+ *   save; with the version raised it refuses the document as newer instead.
  * `nextDataId` (the data buses, a third kind inside `integrations`) needed no
  *   step: the default below lays it under every document, and the renderer
  *   re-derives it from the ids it loads.
  */
 "use strict";
 
-const DESK_DOC_VERSION = 15;
+const DESK_DOC_VERSION = 16;
 
 /** A fresh, empty desk document (main's copy of the renderer's shape). */
 function defaultDeskDocument() {
@@ -801,6 +807,15 @@ function migrateV14ToV15(doc) {
     : bumped;
 }
 
+/**
+ * v15 → v16: a label or note gains an optional `fontSize` and `background`.
+ * A pure additive migration — an annotation with neither is the 12px,
+ * unfilled look every one had, so there is nothing to fill in.
+ */
+function migrateV15ToV16(doc) {
+  return { ...doc, version: 16 };
+}
+
 /** version → one-step upgrade fn returning the doc at version + 1. */
 const MIGRATIONS = {
   1: migrateV1ToV2,
@@ -817,6 +832,7 @@ const MIGRATIONS = {
   12: migrateV12ToV13,
   13: migrateV13ToV14,
   14: migrateV14ToV15,
+  15: migrateV15ToV16,
 };
 
 /**

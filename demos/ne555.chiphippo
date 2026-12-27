@@ -9,7 +9,7 @@
       "id": "t7",
       "name": "Monostable",
       "doc": {
-        "version": 15,
+        "version": 16,
         "boards": [
           {
             "id": "bb1",
@@ -257,7 +257,7 @@
       "id": "t8",
       "name": "Bistable",
       "doc": {
-        "version": 15,
+        "version": 16,
         "boards": [
           {
             "id": "bb1",
@@ -480,7 +480,7 @@
       "id": "t9",
       "name": "Astable",
       "doc": {
-        "version": 15,
+        "version": 16,
         "boards": [
           {
             "id": "bb1",

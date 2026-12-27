@@ -4131,11 +4131,15 @@
    is DOCUMENT CONTENT living in the zoom-scaled world layer, not chrome. On the
    scale, the same saved desk would read differently on two machines at the same
    zoom — the note would no longer sit where its author placed it. It grows with
-   the desk camera, as the chip labels it is written beside do. */
+   the desk camera, as the chip labels it is written beside do.
+
+   The size is the annotation's own (`--annotation-size`, set on its box by
+   AnnotationLayer from the saved `fontSize`); 12px is what every one had
+   before it could be chosen, and what an unset one still gets. */
 .annotation-text {
   padding: 2px 6px;
   font-family: var(--font-sans);
-  font-size: 12px;
+  font-size: var(--annotation-size, 12px);
   line-height: 1.35;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
@@ -4158,6 +4162,14 @@
   min-width: 80px;
   background: color-mix(in srgb, var(--color-surface-0) 88%, transparent);
   border: 1px solid var(--color-overlay);
+  border-radius: var(--radius-sm);
+}
+
+/* A chosen background (`--annotation-bg`) fills the whole box — the text's
+   padding included — and replaces a note's tinted surface; a note keeps its
+   border. Declared after .annotation--note, at the same weight, so it wins. */
+.annotation--filled {
+  background: var(--annotation-bg);
   border-radius: var(--radius-sm);
 }
 
@@ -4192,7 +4204,7 @@
   border: 1px solid var(--color-accent);
   border-radius: var(--radius-sm);
   font-family: var(--font-sans);
-  font-size: 12px;
+  font-size: var(--annotation-size, 12px);
   resize: none;
 }
 
@@ -5779,6 +5791,64 @@ textarea.annotation-editor {
 .color-swatch:focus-visible {
   outline: 2px solid var(--color-accent);
   outline-offset: 2px;
+}
+
+/* The css-color picker (buildCssColorPicker): the same circles, ten of them,
+   so the row wraps rather than overflowing the card. "None" is a slashed
+   circle — nothing chosen, the default look; the last one is the browser's own
+   color input, dressed as a swatch. */
+.color-swatches--wrap {
+  flex-wrap: wrap;
+}
+
+.color-swatch--none {
+  background:
+    linear-gradient(
+      135deg,
+      transparent 44%,
+      var(--color-muted) 44%,
+      var(--color-muted) 56%,
+      transparent 56%
+    ),
+    var(--color-surface-1);
+}
+
+.color-swatch--custom {
+  appearance: none;
+  -webkit-appearance: none;
+  background: conic-gradient(
+    #d04a4a,
+    #d0b04a,
+    #4aa04a,
+    #4a6fd0,
+    #9a5ad0,
+    #d04a4a
+  );
+  overflow: hidden;
+}
+
+.color-swatch--custom::-webkit-color-swatch-wrapper {
+  padding: 0;
+}
+
+.color-swatch--custom::-webkit-color-swatch {
+  border: none;
+  border-radius: 50%;
+}
+
+.color-swatch--custom::-moz-color-swatch {
+  border: none;
+  border-radius: 50%;
+}
+
+/* Until a custom color is the one in use, the input's own value is not a
+   choice anyone made: let the wheel behind it show instead of a grey disc. */
+.color-swatch--custom:not(.color-swatch--selected)::-webkit-color-swatch {
+  background: transparent;
+}
+
+.color-swatch--custom:not(.color-swatch--selected)::-moz-color-swatch {
+  background: transparent;
 }
 
 /* A field's enum choice (PSU voltage, clock/oscillator rate, LCD size). */

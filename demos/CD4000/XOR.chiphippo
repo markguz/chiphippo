@@ -10,7 +10,7 @@
       "name": "CD4030B",
       "description": "Quad exclusive-OR",
       "doc": {
-        "version": 15,
+        "version": 16,
         "boards": [
           {
             "id": "bb1",
@@ -549,7 +549,7 @@
       "name": "CD4070B",
       "description": "Quad exclusive-OR",
       "doc": {
-        "version": 15,
+        "version": 16,
         "boards": [
           {
             "id": "bb1",
@@ -1072,7 +1072,7 @@
       "name": "CD4077B",
       "description": "Quad exclusive-NOR",
       "doc": {
-        "version": 15,
+        "version": 16,
         "boards": [
           {
             "id": "bb1",

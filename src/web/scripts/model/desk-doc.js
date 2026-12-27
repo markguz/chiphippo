@@ -55,6 +55,10 @@ import {
 import { isBoardType, kitFor } from "./board-types.js";
 import { WIRE_COLORS } from "./wire-colors.js";
 import {
+  annotationColorValue,
+  annotationFontSize,
+} from "./annotation-style.js";
+import {
   MAX_SIGNALS,
   SIGNAL_COLORS,
   nextFlagRotation,
@@ -158,7 +162,7 @@ import { partPinsWorld } from "./part-geometry.js";
  * steps back, so a migration keyed on a version could never fire once and
  * once only.
  */
-export const DOC_VERSION = 15;
+export const DOC_VERSION = 16;
 
 // The jumper-wire palette moved to model/wire-colors.js (Feature 370) so
 // model/signals.js can read it without an import cycle back through here.
@@ -993,7 +997,11 @@ export function normalizeDocument(raw) {
   // Annotations (Feature 120): pure desk decoration — a `label` (one-line) or a
   // `note` (multi-line), positioned in world pitch units, ignored by occupancy,
   // the netlist, and the engine. `anchor` (a component id) makes it ride that
-  // part's moves; `color` is an optional CSS color string.
+  // part's moves; `color` is an optional CSS color string. `fontSize` (px) and
+  // `background` (a CSS color) are optional too — absent IS the default look
+  // (model/annotation-style.js). They are listed HERE because this loop rebuilds
+  // each annotation from a whitelist: a field not named below would be dropped
+  // on every load.
   let maxAnnSeq = 0;
   const annIds = new Set();
   const annotations = Array.isArray(raw.annotations) ? raw.annotations : [];
@@ -1013,6 +1021,10 @@ export function normalizeDocument(raw) {
       text: typeof a.text === "string" ? a.text : "",
     };
     if (typeof a.color === "string" && a.color) ann.color = a.color;
+    const fontSize = annotationFontSize(a.fontSize);
+    if (fontSize) ann.fontSize = fontSize;
+    const background = annotationColorValue(a.background);
+    if (background) ann.background = background;
     if (typeof a.anchor === "string" && a.anchor) ann.anchor = a.anchor;
     doc.annotations.push(ann);
   }
@@ -4032,9 +4044,17 @@ export class DeskDoc {
 
   /**
    * Add a label / note at (x, y) in world pitch units. `extra` may carry
-   * `color` and `anchor`. Throws INVALID_KIND / INVALID_ARG. Returns a copy.
+   * `color`, `anchor`, `fontSize` and `background` (the look — see
+   * model/annotation-style.js; each stored only when it differs from the
+   * default). Throws INVALID_KIND / INVALID_ARG. Returns a copy.
    */
-  addAnnotation(kind, x, y, text = "", { color = null, anchor = null } = {}) {
+  addAnnotation(
+    kind,
+    x,
+    y,
+    text = "",
+    { color = null, anchor = null, fontSize = null, background = null } = {},
+  ) {
     if (!ANNOTATION_KINDS.has(kind)) {
       throw taggedError(`unsupported annotation kind: ${kind}`, "INVALID_KIND");
     }
@@ -4049,14 +4069,20 @@ export class DeskDoc {
       text: typeof text === "string" ? text : "",
     };
     if (color) ann.color = color;
+    const size = annotationFontSize(fontSize);
+    if (size) ann.fontSize = size;
+    const fill = annotationColorValue(background);
+    if (fill) ann.background = fill;
     if (anchor) ann.anchor = anchor;
     this.#doc.annotations.push(ann);
     return { ...ann };
   }
 
   /**
-   * Patch an annotation's `x`, `y`, `text`, `color`, or `anchor` (a null/empty
-   * color/anchor clears it). Throws NOT_FOUND. Returns a copy.
+   * Patch an annotation's `x`, `y`, `text`, `color`, `fontSize`, `background`,
+   * or `anchor` (a null/empty color, background or anchor clears it, and so
+   * does a `fontSize` that is null or the default 12; any other size is
+   * rounded and held to 8–48). Throws NOT_FOUND. Returns a copy.
    */
   updateAnnotation(id, patch = {}) {
     const ann = this.#doc.annotations.find((a) => a.id === id);
@@ -4067,6 +4093,16 @@ export class DeskDoc {
     if ("color" in patch) {
       if (patch.color) ann.color = patch.color;
       else delete ann.color;
+    }
+    if ("fontSize" in patch) {
+      const size = annotationFontSize(patch.fontSize);
+      if (size) ann.fontSize = size;
+      else delete ann.fontSize;
+    }
+    if ("background" in patch) {
+      const fill = annotationColorValue(patch.background);
+      if (fill) ann.background = fill;
+      else delete ann.background;
     }
     if ("anchor" in patch) {
       if (patch.anchor) ann.anchor = patch.anchor;
@@ -4774,6 +4810,8 @@ export class DeskDoc {
         annotations.push(
           this.addAnnotation(a.kind, a.x + dx, a.y + dy, a.text, {
             color: a.color ?? null,
+            fontSize: a.fontSize ?? null,
+            background: a.background ?? null,
             anchor,
           }),
         );

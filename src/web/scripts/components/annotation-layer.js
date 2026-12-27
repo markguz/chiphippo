@@ -25,6 +25,10 @@
 // box in world px; empty space between them is the zero-size layer anchor, so
 // the bare desk still falls through to the viewport.
 //
+// A label or note may carry its own look — a type size (`fontSize`), a text
+// color (`color`) and a fill (`background`), all optional (see
+// model/annotation-style.js) — applied here as custom properties on its box.
+//
 // Pure decoration: annotations are ignored by occupancy, the netlist, and the
 // engine. Position (x/y, world pitch units) is absolute; an `anchor` (a
 // component id) makes it ride that part's drag via render()'s `shift` — which
@@ -112,7 +116,18 @@ export class AnnotationLayer {
       dataset: { annId: ann.id },
     });
     if (ann.anchor) box.classList.add("annotation--anchored");
+    // The look (model/annotation-style.js): each is optional, and an absent one
+    // leaves the stylesheet's own default in force. All three ride the BOX as
+    // custom properties so the inline editor, which swaps in for the text
+    // inside it, takes the same size — what is typed is what will be drawn.
     if (ann.color) box.style.setProperty("--annotation-color", ann.color);
+    if (ann.fontSize) {
+      box.style.setProperty("--annotation-size", `${ann.fontSize}px`);
+    }
+    if (ann.background) {
+      box.style.setProperty("--annotation-bg", ann.background);
+      box.classList.add("annotation--filled");
+    }
     box.style.left = `${x * PX_PER_UNIT}px`;
     box.style.top = `${y * PX_PER_UNIT}px`;
     box.classList.toggle("annotation--selected", ann.id === this.#selectedId);

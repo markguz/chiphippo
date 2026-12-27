@@ -218,6 +218,13 @@ const EDITS = {
     editor.value = "renamed";
     editor.dispatchEvent(new window.KeyboardEvent("keydown", { key: "Enter", bubbles: true })); // prettier-ignore
   },
+  "set annotation style": ({ surface }) => {
+    rightClick(surface.querySelector(".annotation"));
+    menuItem("Style…");
+    const size = propertiesRow("Text size").querySelector("input[type=range]");
+    size.value = "24";
+    size.dispatchEvent(new window.Event("input"));
+  },
   "delete annotation": ({ controller, ids }) => controller.removeAnnotation(ids.note),
   "move annotation": ({ surface, world }) => {
     const box = surface.querySelector(".annotation");

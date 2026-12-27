@@ -102,9 +102,32 @@ world position.
 
 Double-click an annotation any time to re-edit its text (`Enter` commits a
 label; a note keeps `Enter` for newlines, so use `⌘Enter`/`Ctrl+Enter` to
-commit). Drag its body to reposition it, and right-click for **Edit** /
-**Remove**. Annotations are pure decoration — they carry no electrical
-meaning and are invisible to the netlist, occupancy, and the simulator.
+commit). Drag its body to reposition it, and right-click for **Edit Text** /
+**Style…** / **Remove**.
+
+### Styling a label or note
+
+**Style…** opens a small card with three settings, the same for a label and a
+note:
+
+- **Text size** — from 8 to 48 px (the default is 12 px). The text still
+  scales with the desk when you zoom, and it is not affected by Settings ▸
+  Appearance ▸ Editor font size.
+- **Text colour** — pick one of the swatches, or the rainbow circle at the end
+  for any colour you like. The slashed circle puts back the default, which
+  follows the theme (light text on the dark theme, dark text on the light one).
+- **Background** — fills the box behind the text. The slashed circle puts back
+  the default: nothing at all behind a label, and the usual tinted box behind a
+  note.
+
+Changes apply as you make them, and dragging the size slider is one **Undo**
+step. Pick colours that read on both themes if you share a desk: a fixed
+colour does not change with the theme the way the default does. The 3D view
+shows each annotation's size and text colour; backgrounds are only drawn on the
+desk.
+
+Annotations are pure decoration — they carry no electrical meaning and are
+invisible to the netlist, occupancy, and the simulator.
 
 ## Sending a net to the analyzer
 

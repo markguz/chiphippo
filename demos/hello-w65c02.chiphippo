@@ -9,7 +9,7 @@
       "id": "t1",
       "name": "W65C02 Hello World",
       "doc": {
-        "version": 15,
+        "version": 16,
         "boards": [
           {
             "id": "bb1",

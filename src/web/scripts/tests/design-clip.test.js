@@ -375,6 +375,26 @@ test("pasteDesign: buses, net names, and anchored labels ride along", () => {
   );
 });
 
+test("pasteDesign: an anchored label keeps its size, text colour and background", () => {
+  const source = sourceDesign();
+  const chip = source.components[0];
+  source.addAnnotation("label", 1, 1, "gate", {
+    anchor: chip.id,
+    fontSize: 28,
+    color: "#d04a4a",
+    background: "#f2f2f2",
+  });
+  const clip = captureDesign(view(source), { boardIds: ["bb1"] });
+
+  const dest = new DeskDoc(null);
+  dest.pasteDesign(clip, { dx: 0, dy: 0 });
+  assert.equal(dest.annotations.length, 1);
+  const [label] = dest.annotations;
+  assert.equal(label.fontSize, 28);
+  assert.equal(label.color, "#d04a4a");
+  assert.equal(label.background, "#f2f2f2");
+});
+
 test("pasteDesign: a free-floating label is NOT part of the design", () => {
   const source = sourceDesign();
   source.addAnnotation("note", 2, 2, "desk note");

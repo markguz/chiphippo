@@ -10,7 +10,7 @@
       "name": "CD4050B",
       "description": "Hex non-inverting buffer/converter",
       "doc": {
-        "version": 15,
+        "version": 16,
         "boards": [
           {
             "id": "bb1",

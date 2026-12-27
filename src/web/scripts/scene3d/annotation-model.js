@@ -34,11 +34,24 @@
 
 import { parseColor } from "./palette.js";
 
-/** The desk's annotation type, in pitch units (12px, 1.35 lines, padding). */
+/** The desk's annotation type, in pitch units (12px, 1.35 lines, padding).
+    That is the DEFAULT: an annotation with its own `fontSize` (px, the
+    Style dialog's) scales type and line height with it — see `typeOf` — while
+    the padding stays the box's fixed 2px × 6px, as on the desk. */
 const TEXT = 1.2;
-const LINE = TEXT * 1.35;
+const LINE_RATIO = 1.35;
 const PAD_X = 0.6;
 const PAD_Y = 0.2;
+
+/** Pitch units per desk px (PX_PER_UNIT is 10). */
+const UNIT_PER_PX = 0.1;
+
+/** An annotation's type height in pitch units: its own size when it has one
+    (as the desk sets `font-size`), else the default. */
+const typeOf = (ann) =>
+  Number.isFinite(ann?.fontSize) && ann.fontSize > 0
+    ? ann.fontSize * UNIT_PER_PX
+    : TEXT;
 
 /** A note's wrap width (the desk's 320px) and Inter's average glyph width as
     a share of the type size — enough to count characters to a line. */
@@ -51,12 +64,15 @@ const PRINT_Y = 0.01;
 /**
  * The lines a note shows: its own line breaks, and a long line broken at
  * spaces near the desk's wrap width. A label never wraps (the desk's rule).
+ * `size` is the type height in pitch units: the wider the type, the fewer
+ * characters fit the same 320px.
  * @param {string} text
  * @param {boolean} wrap
+ * @param {number} [size]
  * @returns {string[]}
  */
-export function annotationLines(text, wrap) {
-  const perLine = Math.max(8, Math.floor(NOTE_WIDTH / (TEXT * GLYPH)));
+export function annotationLines(text, wrap, size = TEXT) {
+  const perLine = Math.max(8, Math.floor(NOTE_WIDTH / (size * GLYPH)));
   const out = [];
   for (const raw of String(text ?? "").split("\n")) {
     if (!wrap || raw.length <= perLine) {
@@ -84,16 +100,18 @@ export function annotationLines(text, wrap) {
  */
 export function buildAnnotation(sb, ann) {
   if (!Number.isFinite(ann?.x) || !Number.isFinite(ann?.y)) return false;
-  const lines = annotationLines(ann.text, ann.kind === "note");
+  const size = typeOf(ann);
+  const line = size * LINE_RATIO;
+  const lines = annotationLines(ann.text, ann.kind === "note", size);
   if (!lines.some((l) => l.trim())) return false;
   const color = parseColor(ann.color) ?? sb.palette.text;
-  lines.forEach((line, i) => {
+  lines.forEach((text, i) => {
     const x = ann.x + PAD_X;
-    const z = ann.y + PAD_Y + LINE * (i + 0.5);
+    const z = ann.y + PAD_Y + line * (i + 0.5);
     sb.label({
-      text: line,
+      text,
       center: [x, PRINT_Y, z],
-      height: TEXT,
+      height: size,
       color,
       align: "left",
       weight: ann.kind === "label" ? 600 : 400,

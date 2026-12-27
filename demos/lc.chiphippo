@@ -8,7 +8,7 @@
       "id": "t1",
       "name": "Ringing",
       "doc": {
-        "version": 15,
+        "version": 16,
         "boards": [
           {
             "id": "bb1",

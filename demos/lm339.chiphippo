@@ -8,7 +8,7 @@
       "id": "t1",
       "name": "Window comparator",
       "doc": {
-        "version": 15,
+        "version": 16,
         "boards": [
           {
             "id": "bb1",
@@ -337,7 +337,7 @@
       "id": "t2",
       "name": "Oscillator",
       "doc": {
-        "version": 15,
+        "version": 16,
         "boards": [
           {
             "id": "bb1",

@@ -533,6 +533,36 @@ test("annotations: a note wraps near the desk's width, a label never does", () =
   assert.deepEqual(annotationLines("a\nb", false), ["a", "b"]);
 });
 
+test("annotations: a chosen font size scales the type and the line height, and narrows the wrap", () => {
+  const { doc } = everyPartDesk();
+  const make = (extra) => ({
+    ...plainDoc(doc),
+    annotations: [
+      { id: "an1", kind: "note", x: 0, y: 0, text: "one\ntwo", ...extra },
+    ],
+  });
+  const lines = (extra) => {
+    const scene = buildScene(make(extra), palette);
+    assert.deepEqual(scene.errors, []);
+    return scene.labels.filter((l) => /^(one|two)$/.test(l.text));
+  };
+  const [oneDef, twoDef] = lines({});
+  const [oneBig, twoBig] = lines({ fontSize: 24 });
+  assert.ok(
+    Math.abs(oneDef.height - 1.2) < 1e-9,
+    "the default is the desk's 12px",
+  );
+  assert.ok(Math.abs(oneBig.height - 2.4) < 1e-9, "24px is twice the type");
+  const gap = (a, b) => b.center[2] - a.center[2];
+  assert.ok(Math.abs(gap(oneBig, twoBig) - 2 * gap(oneDef, twoDef)) < 1e-9, "the lines space out with it"); // prettier-ignore
+
+  // Wider type fits fewer characters on a line of the same 320px.
+  const long = "word ".repeat(40).trim();
+  assert.ok(annotationLines(long, true, 2.4).length > annotationLines(long, true).length); // prettier-ignore
+  // An unusable size falls back to the default rather than drawing nothing.
+  assert.ok(Math.abs(lines({ fontSize: "huge" })[0].height - 1.2) < 1e-9);
+});
+
 test("annotations: printed where they are, at the boards' top-face height", () => {
   const { doc } = everyPartDesk();
   const board = doc.boards[0];

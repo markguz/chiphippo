@@ -1405,6 +1405,8 @@
       "dragHint": "Drag onto a hole to connect"
     },
     "wirePropertiesTitle": "Wire properties",
+    "labelStyleTitle": "Label style",
+    "noteStyleTitle": "Note style",
     "wireColor": "Colour",
     "wireLayout": "Layout Method",
     "count": {
@@ -1429,6 +1431,7 @@
       "putMeterAway": "Put Away",
       "removeBoard": "Remove Board",
       "editText": "Edit Text",
+      "style": "Style…",
       "remove": "Remove",
       "removeSignal": "Remove Signal",
       "deleteSignal": "Delete Signal",
@@ -1864,6 +1867,10 @@
   },
   "properties": {
     "close": "Close properties",
+    "colorPicker": {
+      "none": "Default",
+      "custom": "Custom colour…"
+    },
     "name": "Name",
     "description": "Description",
     "field": {
@@ -1872,6 +1879,9 @@
       "hz": "Rate",
       "size": "Size",
       "imageSource": "Image file",
+      "annotationSize": "Text size",
+      "annotationColor": "Text colour",
+      "annotationBackground": "Background",
       "type": "Type",
       "rest": "Default value",
       "connection": "Connection",

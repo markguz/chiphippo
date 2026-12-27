@@ -10,7 +10,7 @@
       "name": "74LS125",
       "description": "Quad bus buffer (tri-state)",
       "doc": {
-        "version": 15,
+        "version": 16,
         "boards": [
           {
             "id": "bb1",
@@ -502,7 +502,7 @@
       "name": "74LS240",
       "description": "Octal buffer/line driver (inverting)",
       "doc": {
-        "version": 15,
+        "version": 16,
         "boards": [
           {
             "id": "bb1",
@@ -1266,7 +1266,7 @@
       "name": "74LS244",
       "description": "Octal buffer/line driver",
       "doc": {
-        "version": 15,
+        "version": 16,
         "boards": [
           {
             "id": "bb1",
@@ -2038,7 +2038,7 @@
       "name": "74LS245",
       "description": "Octal bus transceiver",
       "doc": {
-        "version": 15,
+        "version": 16,
         "boards": [
           {
             "id": "bb1",

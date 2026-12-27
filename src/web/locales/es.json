@@ -1380,6 +1380,8 @@
       "dragHint": "Arrastra hasta un orificio para conectar"
     },
     "wirePropertiesTitle": "Propiedades del cable",
+    "labelStyleTitle": "Estilo de la etiqueta",
+    "noteStyleTitle": "Estilo de la nota",
     "wireColor": "Color",
     "wireLayout": "Método de trazado",
     "count": {
@@ -1404,6 +1406,7 @@
       "putMeterAway": "Guardar",
       "removeBoard": "Quitar la placa",
       "editText": "Editar el texto",
+      "style": "Estilo…",
       "remove": "Quitar",
       "removeSignal": "Quitar señal",
       "deleteSignal": "Eliminar la señal",
@@ -1841,6 +1844,10 @@
   },
   "properties": {
     "close": "Cerrar las propiedades",
+    "colorPicker": {
+      "none": "Predeterminado",
+      "custom": "Color personalizado…"
+    },
     "name": "Nombre",
     "description": "Descripción",
     "field": {
@@ -1849,6 +1856,9 @@
       "hz": "Frecuencia",
       "size": "Tamaño",
       "imageSource": "Archivo de imagen",
+      "annotationSize": "Tamaño del texto",
+      "annotationColor": "Color del texto",
+      "annotationBackground": "Fondo",
       "type": "Tipo",
       "rest": "Valor por defecto",
       "connection": "Conexión",

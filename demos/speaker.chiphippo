@@ -8,7 +8,7 @@
       "id": "t1",
       "name": "Tone",
       "doc": {
-        "version": 15,
+        "version": 16,
         "boards": [
           {
             "id": "bb1",
@@ -285,7 +285,7 @@
       "id": "t2",
       "name": "Pitch",
       "doc": {
-        "version": 15,
+        "version": 16,
         "boards": [
           {
             "id": "bb1",
@@ -573,7 +573,7 @@
       "id": "t3",
       "name": "Key",
       "doc": {
-        "version": 15,
+        "version": 16,
         "boards": [
           {
             "id": "bb1",
@@ -888,7 +888,7 @@
       "id": "t4",
       "name": "Siren",
       "doc": {
-        "version": 15,
+        "version": 16,
         "boards": [
           {
             "id": "bb1",

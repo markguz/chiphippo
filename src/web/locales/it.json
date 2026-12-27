@@ -1380,6 +1380,8 @@
       "dragHint": "Trascina su un foro per collegare"
     },
     "wirePropertiesTitle": "Proprietà del filo",
+    "labelStyleTitle": "Stile dell'etichetta",
+    "noteStyleTitle": "Stile della nota",
     "wireColor": "Colore",
     "wireLayout": "Metodo di tracciato",
     "count": {
@@ -1404,6 +1406,7 @@
       "putMeterAway": "Metti via",
       "removeBoard": "Rimuovi la breadboard",
       "editText": "Modifica il testo",
+      "style": "Stile…",
       "remove": "Rimuovi",
       "removeSignal": "Rimuovi segnale",
       "deleteSignal": "Elimina il segnale",
@@ -1841,6 +1844,10 @@
   },
   "properties": {
     "close": "Chiudi le proprietà",
+    "colorPicker": {
+      "none": "Predefinito",
+      "custom": "Colore personalizzato…"
+    },
     "name": "Nome",
     "description": "Descrizione",
     "field": {
@@ -1849,6 +1856,9 @@
       "hz": "Frequenza",
       "size": "Dimensione",
       "imageSource": "File immagine",
+      "annotationSize": "Dimensione del testo",
+      "annotationColor": "Colore del testo",
+      "annotationBackground": "Sfondo",
       "type": "Tipo",
       "rest": "Valore predefinito",
       "connection": "Connessione",

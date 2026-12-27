@@ -32,7 +32,8 @@ import { el } from "../dom.js";
 
 /**
  * @param {{key: string, min?: number, max?: number, step?: number,
- *   default?: number, valuePercent?: boolean, ends?: unknown}} field
+ *   default?: number, valuePercent?: boolean, valueUnit?: string,
+ *   ends?: unknown}} field
  * @param {number} value - where the thumb starts
  * @param {(key: string, value: number) => void} onChange - every move
  * @param {string} label - the slider's accessible name
@@ -64,10 +65,17 @@ export function buildRangeControl(field, value, onChange, label) {
       el("output", { class: "properties-range-end properties-range-end--end" }),
     ]);
   }
+  // `valueUnit` ("px") reads the value itself out with its unit — for a
+  // quantity that means more as a figure than as a share of its range, such as
+  // an annotation's type size. A unit symbol, not a word, so it is not
+  // translated.
   const percent = (v) =>
-    formatNumber(field.valuePercent ? v / 100 : (v - min) / (max - min || 1), {
-      style: "percent",
-    });
+    field.valueUnit
+      ? `${formatNumber(v)} ${field.valueUnit}`
+      : formatNumber(
+          field.valuePercent ? v / 100 : (v - min) / (max - min || 1),
+          { style: "percent" },
+        );
   const readout = el("output", {
     class: "properties-range-value",
     text: percent(start),

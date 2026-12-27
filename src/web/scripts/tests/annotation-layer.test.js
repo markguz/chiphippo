@@ -61,6 +61,52 @@ test("an empty annotation shows a faded placeholder, not blank", () => {
   assert.equal(text.textContent, "Note");
 });
 
+test("a styled annotation carries its size, colour and fill on its box; an unstyled one sets none", () => {
+  resetDom();
+  const doc = new DeskDoc(null);
+  doc.addAnnotation("label", 0, 0, "big", {
+    fontSize: 24,
+    color: "#d04a4a",
+    background: "#f2f2f2",
+  });
+  doc.addAnnotation("note", 5, 5, "plain");
+  const { layer } = mount(doc);
+  const [big, plain] = layer.querySelectorAll(".annotation");
+
+  assert.equal(big.style.getPropertyValue("--annotation-size"), "24px");
+  assert.equal(big.style.getPropertyValue("--annotation-color"), "#d04a4a");
+  assert.equal(big.style.getPropertyValue("--annotation-bg"), "#f2f2f2");
+  assert.ok(big.classList.contains("annotation--filled"));
+
+  // Nothing set: the stylesheet's own defaults (12px, theme text, the note's
+  // tint) stay in force, and the box is not marked as filled.
+  for (const name of [
+    "--annotation-size",
+    "--annotation-color",
+    "--annotation-bg",
+  ]) {
+    // prettier-ignore
+    assert.equal(plain.style.getPropertyValue(name), "", name);
+  }
+  assert.equal(plain.classList.contains("annotation--filled"), false);
+});
+
+test("a style change redraws the box from the document", () => {
+  resetDom();
+  const doc = new DeskDoc(null);
+  const a = doc.addAnnotation("label", 0, 0, "x");
+  const { layer } = mount(doc);
+  assert.equal(layer.querySelector(".annotation").style.getPropertyValue("--annotation-size"), ""); // prettier-ignore
+
+  doc.updateAnnotation(a.id, { fontSize: 40 });
+  window.dispatchEvent(new CustomEvent("chiphippo:doc-changed"));
+  assert.equal(layer.querySelector(".annotation").style.getPropertyValue("--annotation-size"), "40px"); // prettier-ignore
+
+  doc.updateAnnotation(a.id, { fontSize: null });
+  window.dispatchEvent(new CustomEvent("chiphippo:doc-changed"));
+  assert.equal(layer.querySelector(".annotation").style.getPropertyValue("--annotation-size"), ""); // prettier-ignore
+});
+
 test("re-renders on chiphippo:doc-changed", () => {
   resetDom();
   const doc = new DeskDoc(null);

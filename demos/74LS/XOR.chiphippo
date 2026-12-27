@@ -10,7 +10,7 @@
       "name": "74LS86",
       "description": "Quad 2-input XOR",
       "doc": {
-        "version": 15,
+        "version": 16,
         "boards": [
           {
             "id": "bb1",

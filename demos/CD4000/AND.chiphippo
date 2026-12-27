@@ -10,7 +10,7 @@
       "name": "CD4081B",
       "description": "Quad 2-input AND",
       "doc": {
-        "version": 15,
+        "version": 16,
         "boards": [
           {
             "id": "bb1",
@@ -533,7 +533,7 @@
       "name": "CD4082B",
       "description": "Dual 4-input AND",
       "doc": {
-        "version": 15,
+        "version": 16,
         "boards": [
           {
             "id": "bb1",
@@ -988,7 +988,7 @@
       "name": "CD4073B",
       "description": "Triple 3-input AND",
       "doc": {
-        "version": 15,
+        "version": 16,
         "boards": [
           {
             "id": "bb1",

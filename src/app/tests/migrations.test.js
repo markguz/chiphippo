@@ -503,6 +503,52 @@ test("v8 → v9: a pure version bump — a wire with no layout IS a direct wire"
   assert.deepEqual(doc.wires, v8.wires);
 });
 
+// ── v15 → v16: a label or note can carry its own size and background ────────
+
+test("v15 → v16: a pure version bump — an annotation with no size or background IS the old look", () => {
+  const v15 = {
+    version: 15,
+    boards: [],
+    components: [],
+    wires: [],
+    buses: [],
+    netNames: [],
+    annotations: [
+      { id: "an1", kind: "label", x: 1, y: 2, text: "U1", color: "#808080", anchor: "c1" }, // prettier-ignore
+      { id: "an2", kind: "note", x: 3, y: 4, text: "n" },
+    ],
+    nextAnnotationId: 3,
+  };
+  const doc = migrateDeskDocument(v15);
+  assert.equal(doc.version, DESK_DOC_VERSION);
+  assert.ok(DESK_DOC_VERSION >= 16);
+  // Nothing is added, removed or rewritten: absence is the default.
+  assert.deepEqual(doc.annotations, v15.annotations);
+  assert.equal(doc.nextAnnotationId, 3);
+});
+
+test("v16: a styled annotation passes through the migration chain, and loads clean", async () => {
+  const { normalizeDocument } = await import("../../web/scripts/model/desk-doc.js"); // prettier-ignore
+  const styled = {
+    id: "an1",
+    kind: "note",
+    x: 1,
+    y: 2,
+    text: "hello",
+    color: "#d04a4a",
+    fontSize: 28,
+    background: "#f2f2f2",
+  };
+  const doc = migrateDeskDocument({
+    ...defaultDeskDocument(),
+    version: 16,
+    annotations: [styled],
+    nextAnnotationId: 2,
+  });
+  assert.deepEqual(doc.annotations, [styled]);
+  assert.deepEqual(normalizeDocument(doc).annotations, [styled], "loads without losing the look"); // prettier-ignore
+});
+
 // ── v10 → v11: the strips stopped being whole pitches tall ───────────────────
 
 /** A v10 document holding `boards`, with every other field at its default. */

@@ -9,7 +9,7 @@
       "id": "t1",
       "name": "Z80A Hello World",
       "doc": {
-        "version": 15,
+        "version": 16,
         "boards": [
           {
             "id": "bb1",

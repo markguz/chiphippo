@@ -1380,6 +1380,8 @@
       "dragHint": "Faites glisser sur un trou pour connecter"
     },
     "wirePropertiesTitle": "Propriétés du fil",
+    "labelStyleTitle": "Style de l'étiquette",
+    "noteStyleTitle": "Style de la note",
     "wireColor": "Couleur",
     "wireLayout": "Méthode de tracé",
     "count": {
@@ -1404,6 +1406,7 @@
       "putMeterAway": "Ranger",
       "removeBoard": "Retirer la platine",
       "editText": "Modifier le texte",
+      "style": "Style…",
       "remove": "Retirer",
       "removeSignal": "Retirer le signal",
       "deleteSignal": "Supprimer le signal",
@@ -1841,6 +1844,10 @@
   },
   "properties": {
     "close": "Fermer les propriétés",
+    "colorPicker": {
+      "none": "Par défaut",
+      "custom": "Couleur personnalisée…"
+    },
     "name": "Nom",
     "description": "Description",
     "field": {
@@ -1849,6 +1856,9 @@
       "hz": "Fréquence",
       "size": "Taille",
       "imageSource": "Fichier image",
+      "annotationSize": "Taille du texte",
+      "annotationColor": "Couleur du texte",
+      "annotationBackground": "Arrière-plan",
       "type": "Type",
       "rest": "Valeur par défaut",
       "connection": "Connexion",

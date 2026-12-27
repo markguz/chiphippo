@@ -70,6 +70,13 @@ import {
 } from "../model/cluster-move.js";
 import { DeskDoc, WIRE_COLORS, WIRE_LAYOUTS } from "../model/desk-doc.js";
 import {
+  ANNOTATION_COLORS,
+  ANNOTATION_FONT_DEFAULT,
+  ANNOTATION_FONT_MAX,
+  ANNOTATION_FONT_MIN,
+} from "../model/annotation-style.js";
+import { wireColorLabel } from "../model/wire-colors.js";
+import {
   isLeadToggleEvent,
   isToggleSelectEvent,
 } from "../model/selection-toggle.js";
@@ -285,6 +292,7 @@ const SEAT_NEUTRAL_LABELS = new Set([
   "remove analyzer ground",
   "add annotation",
   "edit annotation",
+  "set annotation style",
   "delete annotation",
   "move annotation",
   "recolor wire",
@@ -2610,6 +2618,79 @@ export class DeskController {
       return;
     }
     this.#emitDocChanged("edit annotation");
+  }
+
+  /**
+   * Change a label's or note's look — `patch` carries any of `fontSize`
+   * (px; null or the default clears it), `color` (the text) and `background`
+   * (null clears either), exactly as `DeskDoc#updateAnnotation` reads them.
+   * The Style dialog's one write path, so a slider dragged or a color picker
+   * swept is a burst of this call, coalesced into a single undo step.
+   */
+  setAnnotationStyle(id, patch) {
+    if (this.#editingLocked) return;
+    const style = {};
+    for (const key of ["fontSize", "color", "background"]) {
+      if (key in patch) style[key] = patch[key];
+    }
+    try {
+      this.#doc.updateAnnotation(id, style);
+    } catch {
+      return;
+    }
+    this.#emitDocChanged("set annotation style", { coalesce: true });
+  }
+
+  /** Open the shared Properties dialog as a label's / note's Style card:
+      Text size, Text colour and Background, with no Name/Description (the
+      text IS the annotation's name). Every control writes straight through
+      `setAnnotationStyle`, as the wire's card does. */
+  #onOpenAnnotationStyle(id) {
+    const ann = this.#doc.getAnnotation(id);
+    if (!ann) return;
+    const palette = Object.entries(ANNOTATION_COLORS).map(([name, hex]) => ({
+      value: hex,
+      label: wireColorLabel(name),
+    }));
+    PartPropertiesDialog.open({
+      title: t(
+        ann.kind === "note" ? "desk.noteStyleTitle" : "desk.labelStyleTitle",
+      ),
+      universal: false,
+      fields: [
+        {
+          key: "fontSize",
+          labelKey: "annotationSize",
+          label: t("properties.field.annotationSize"),
+          type: "range",
+          min: ANNOTATION_FONT_MIN,
+          max: ANNOTATION_FONT_MAX,
+          step: 1,
+          default: ANNOTATION_FONT_DEFAULT,
+          valueUnit: "px",
+        },
+        {
+          key: "color",
+          labelKey: "annotationColor",
+          label: t("properties.field.annotationColor"),
+          type: "css-color",
+          options: palette,
+        },
+        {
+          key: "background",
+          labelKey: "annotationBackground",
+          label: t("properties.field.annotationBackground"),
+          type: "css-color",
+          options: palette,
+        },
+      ],
+      values: {
+        fontSize: ann.fontSize ?? ANNOTATION_FONT_DEFAULT,
+        color: ann.color ?? null,
+        background: ann.background ?? null,
+      },
+      onChange: (key, value) => this.setAnnotationStyle(id, { [key]: value }),
+    });
   }
 
   /** Remove an annotation (Delete key / context menu). */
@@ -6253,6 +6334,10 @@ export class DeskController {
         {
           label: t("desk.menu.editText"),
           onSelect: () => this.#annotationLayer.beginEdit(id),
+        },
+        {
+          label: t("desk.menu.style"),
+          onSelect: () => this.#onOpenAnnotationStyle(id),
         },
         {
           label: t("desk.menu.remove"),

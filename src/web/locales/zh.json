@@ -1367,6 +1367,8 @@
       "dragHint": "拖到孔位以连接"
     },
     "wirePropertiesTitle": "导线属性",
+    "labelStyleTitle": "标签样式",
+    "noteStyleTitle": "备注样式",
     "wireColor": "颜色",
     "wireLayout": "走线方式",
     "count": {
@@ -1388,6 +1390,7 @@
       "putMeterAway": "收起",
       "removeBoard": "移除面包板",
       "editText": "编辑文字",
+      "style": "样式…",
       "remove": "移除",
       "removeSignal": "移除信号",
       "deleteSignal": "删除信号",
@@ -1812,6 +1815,10 @@
   },
   "properties": {
     "close": "关闭属性",
+    "colorPicker": {
+      "none": "默认",
+      "custom": "自定义颜色…"
+    },
     "name": "名称",
     "description": "说明",
     "field": {
@@ -1820,6 +1827,9 @@
       "hz": "频率",
       "size": "尺寸",
       "imageSource": "映像文件",
+      "annotationSize": "文字大小",
+      "annotationColor": "文字颜色",
+      "annotationBackground": "背景",
       "type": "类型",
       "rest": "默认值",
       "connection": "连接",

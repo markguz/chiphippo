@@ -10,7 +10,7 @@
       "name": "74LS04",
       "description": "Hex inverter",
       "doc": {
-        "version": 15,
+        "version": 16,
         "boards": [
           {
             "id": "bb1",
@@ -488,7 +488,7 @@
       "name": "74LS05",
       "description": "Hex inverter (open-collector)",
       "doc": {
-        "version": 15,
+        "version": 16,
         "boards": [
           {
             "id": "bb1",
@@ -1005,7 +1005,7 @@
       "name": "74LS14",
       "description": "Hex Schmitt-trigger inverter",
       "doc": {
-        "version": 15,
+        "version": 16,
         "boards": [
           {
             "id": "bb1",

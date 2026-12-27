@@ -1367,6 +1367,8 @@
       "dragHint": "穴までドラッグして接続"
     },
     "wirePropertiesTitle": "ワイヤーの情報",
+    "labelStyleTitle": "ラベルのスタイル",
+    "noteStyleTitle": "ノートのスタイル",
     "wireColor": "色",
     "wireLayout": "引き方",
     "count": {
@@ -1388,6 +1390,7 @@
       "putMeterAway": "片付ける",
       "removeBoard": "ボードを取り外す",
       "editText": "テキストを編集",
+      "style": "スタイル…",
       "remove": "取り外す",
       "removeSignal": "信号を取り外す",
       "deleteSignal": "信号を削除",
@@ -1812,6 +1815,10 @@
   },
   "properties": {
     "close": "情報を閉じる",
+    "colorPicker": {
+      "none": "デフォルト",
+      "custom": "ユーザー設定の色…"
+    },
     "name": "名前",
     "description": "説明",
     "field": {
@@ -1820,6 +1827,9 @@
       "hz": "周波数",
       "size": "サイズ",
       "imageSource": "イメージファイル",
+      "annotationSize": "文字サイズ",
+      "annotationColor": "文字の色",
+      "annotationBackground": "背景",
       "type": "種類",
       "rest": "既定値",
       "connection": "接続",

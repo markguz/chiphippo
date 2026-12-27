@@ -2754,6 +2754,64 @@ test("updateAnnotation: patches x/y/text/color/anchor; clears with null", () => 
   });
 });
 
+test("annotation style: fontSize and background are stored only when they differ from the default, and round-trip", () => {
+  const doc = new DeskDoc(null);
+  const styled = doc.addAnnotation("label", 0, 0, "big", {
+    fontSize: 24,
+    background: " #f2f2f2 ",
+    color: "#d04a4a",
+  });
+  assert.equal(styled.fontSize, 24);
+  assert.equal(styled.background, "#f2f2f2", "trimmed");
+  const plain = doc.addAnnotation("label", 0, 0, "plain", {
+    fontSize: 12, // the default
+    background: "  ",
+  });
+  assert.equal("fontSize" in plain, false);
+  assert.equal("background" in plain, false);
+  // Load rebuilds each annotation from a whitelist: the new fields must be on
+  // it, or a saved desk would lose its styling the next time it was opened.
+  const round = normalizeDocument(doc.toJSON());
+  assert.deepEqual(round.annotations, doc.toJSON().annotations);
+  assert.equal(round.annotations[0].fontSize, 24);
+  assert.equal(round.annotations[0].background, "#f2f2f2");
+});
+
+test("updateAnnotation: fontSize is rounded and held to 8–48; null, junk or the default clear it", () => {
+  const doc = new DeskDoc(null);
+  const a = doc.addAnnotation("note", 0, 0, "n");
+  assert.equal(doc.updateAnnotation(a.id, { fontSize: 19.6 }).fontSize, 20);
+  assert.equal(doc.updateAnnotation(a.id, { fontSize: 3 }).fontSize, 8);
+  assert.equal(doc.updateAnnotation(a.id, { fontSize: 400 }).fontSize, 48);
+  for (const clear of [null, 12, "big", NaN]) {
+    doc.updateAnnotation(a.id, { fontSize: 30 });
+    assert.equal("fontSize" in doc.updateAnnotation(a.id, { fontSize: clear }), false, `${String(clear)} clears it`); // prettier-ignore
+  }
+  // A patch that never mentions the style leaves it alone.
+  doc.updateAnnotation(a.id, { fontSize: 30, background: "#000000" });
+  const moved = doc.updateAnnotation(a.id, { x: 4, text: "moved" });
+  assert.equal(moved.fontSize, 30);
+  assert.equal(moved.background, "#000000");
+  assert.equal("background" in doc.updateAnnotation(a.id, { background: null }), false); // prettier-ignore
+});
+
+test("normalizeDocument: an unusable fontSize or background is dropped, the annotation kept", () => {
+  const doc = normalizeDocument({
+    ...emptyDocument(),
+    annotations: [
+      { id: "an1", kind: "label", x: 0, y: 0, text: "a", fontSize: "20", background: 5 }, // prettier-ignore
+      { id: "an2", kind: "label", x: 0, y: 0, text: "b", fontSize: 9999, background: "" }, // prettier-ignore
+      { id: "an3", kind: "label", x: 0, y: 0, text: "c", fontSize: 12 },
+    ],
+  });
+  assert.equal(doc.annotations.length, 3);
+  assert.equal("fontSize" in doc.annotations[0], false);
+  assert.equal("background" in doc.annotations[0], false);
+  assert.equal(doc.annotations[1].fontSize, 48, "held to the maximum");
+  assert.equal("background" in doc.annotations[1], false);
+  assert.equal("fontSize" in doc.annotations[2], false, "the default is not stored"); // prettier-ignore
+});
+
 test("removeAnnotation: removes, then throws NOT_FOUND", () => {
   const doc = new DeskDoc(null);
   const a = doc.addAnnotation("label", 0, 0, "x");

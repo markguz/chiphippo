@@ -8,7 +8,7 @@
       "id": "t1",
       "name": "Comparator",
       "doc": {
-        "version": 15,
+        "version": 16,
         "boards": [
           {
             "id": "bb1",
@@ -288,7 +288,7 @@
       "id": "t2",
       "name": "Amplifier",
       "doc": {
-        "version": 15,
+        "version": 16,
         "boards": [
           {
             "id": "bb1",

@@ -8,7 +8,7 @@
       "id": "t1",
       "name": "Clipping",
       "doc": {
-        "version": 15,
+        "version": 16,
         "boards": [
           {
             "id": "bb1",
@@ -412,7 +412,7 @@
       "id": "t2",
       "name": "Zero crossing",
       "doc": {
-        "version": 15,
+        "version": 16,
         "boards": [
           {
             "id": "bb1",
@@ -809,7 +809,7 @@
       "id": "t3",
       "name": "Schmitt trigger",
       "doc": {
-        "version": 15,
+        "version": 16,
         "boards": [
           {
             "id": "bb1",
