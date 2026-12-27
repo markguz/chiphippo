@@ -339,6 +339,10 @@ async function test({ config, apiKey }) {
     });
     if (!res.ok) {
       const detail = await res.text().catch(() => "");
+      // Some refusals only ever come from a model that was reached and let in
+      // (a reasoning model that spent the ping's tiny budget thinking): the
+      // answer to "can I reach you" is yes. The adapter says which.
+      if (provider.pingReachedModel?.(res.status, detail)) return { ok: true };
       return { ok: false, error: describeStatus(res.status, detail) };
     }
     return { ok: true };

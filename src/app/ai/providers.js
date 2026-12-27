@@ -176,6 +176,65 @@ function trimBase(url, fallback) {
   return base;
 }
 
+/** OpenAI's own API host — the one place `max_tokens` is no longer accepted. */
+const OPENAI_API_HOST = "api.openai.com";
+
+/** Whether a validated base URL (from `trimBase`) is OpenAI's own API. */
+function isOpenAiApi(base) {
+  try {
+    return (
+      new URL(base).hostname.toLowerCase().replace(/\.$/, "") ===
+      OPENAI_API_HOST
+    );
+  } catch {
+    return false; // trimBase has already refused anything that does not parse
+  }
+}
+
+/**
+ * The output-limit field for an OpenAI-compatible request, as `{ name: n }`.
+ *
+ * OpenAI deprecated `max_tokens` on Chat Completions in favour of
+ * `max_completion_tokens`, and its newer models (the GPT-6 family, and per its
+ * docs the o-series and other reasoning models) REJECT the old name with a
+ * 400 — so against `api.openai.com` it has to be the new one. It is
+ * deliberately not sent anywhere else: Ollama's compatibility page lists only
+ * `max_tokens`, and a server that does not know a field ignores it, which
+ * would drop the cap without a word. Every other endpoint (Ollama, LM Studio,
+ * vLLM, OpenRouter, a proxy) keeps `max_tokens`.
+ *
+ * `base` is the already-validated base URL from `trimBase`.
+ */
+function outputLimit(base, tokens) {
+  return isOpenAiApi(base)
+    ? { max_completion_tokens: tokens }
+    : { max_tokens: tokens };
+}
+
+/**
+ * Test connection's output budget.
+ *
+ * One token is plenty for a model that answers directly, and keeps the
+ * request as cheap as it can be. It is NOT enough for one that thinks first:
+ * OpenAI counts the hidden reasoning against `max_completion_tokens`, so on a
+ * reasoning model (GPT-6) the single token is spent before any reply exists,
+ * and the API answers 400 "Could not finish the message because max_tokens or
+ * model output limit was reached" — to the user, a broken connection that is
+ * in fact fine. OpenAI's own API therefore gets room to think. It is a CAP,
+ * not a spend: a model that answers at once is billed for what it used.
+ */
+const PING_TOKENS = 1;
+const OPENAI_PING_TOKENS = 1024;
+
+/**
+ * OpenAI's 400 for a request that ran out of output budget before it had
+ * anything to show. It is only reached after the key, the model and every
+ * parameter have been accepted, so for Test connection it means "reachable" —
+ * the budget above is a best guess at how much a model needs, and this is what
+ * stops a wrong guess reading as a failed connection.
+ */
+const OUT_OF_BUDGET = /could not finish the message because/i;
+
 /**
  * Keep only the counts that are actually numbers.
  *
@@ -362,12 +421,13 @@ const openaiCompat = Object.freeze({
     // an empty bearer breaks the local case, so only send one when there is
     // something to send.
     if (apiKey) headers.authorization = `Bearer ${apiKey}`;
+    const base = trimBase(baseUrl, this.defaultBaseUrl);
     return {
-      url: `${trimBase(baseUrl, this.defaultBaseUrl)}/v1/chat/completions`,
+      url: `${base}/v1/chat/completions`,
       headers,
       body: {
         model: model || this.defaultModel,
-        max_tokens: maxTokens,
+        ...outputLimit(base, maxTokens),
         stream: true,
         // Ask for the trailing usage chunk. A server strict enough to reject an
         // unknown field is already rejecting `response_format` below, which is
@@ -394,15 +454,27 @@ const openaiCompat = Object.freeze({
   buildPing({ apiKey, baseUrl, model }) {
     const headers = { "content-type": "application/json" };
     if (apiKey) headers.authorization = `Bearer ${apiKey}`;
+    const base = trimBase(baseUrl, this.defaultBaseUrl);
     return {
-      url: `${trimBase(baseUrl, this.defaultBaseUrl)}/v1/chat/completions`,
+      url: `${base}/v1/chat/completions`,
       headers,
       body: {
         model: model || this.defaultModel,
-        max_tokens: 1,
+        ...outputLimit(
+          base,
+          isOpenAiApi(base) ? OPENAI_PING_TOKENS : PING_TOKENS,
+        ),
         messages: [{ role: "user", content: "ping" }],
       },
     };
+  },
+
+  /**
+   * Whether a refused ping proves the model was reached after all: a 400 that
+   * says the reply ran out of output budget (see `OUT_OF_BUDGET`).
+   */
+  pingReachedModel(status, text) {
+    return status === 400 && OUT_OF_BUDGET.test(String(text ?? ""));
   },
 
   readEvent(json) {
