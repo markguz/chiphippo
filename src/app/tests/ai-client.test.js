@@ -24,7 +24,8 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 
-const { start, cancel, readSSE, describeStatus } = require("../ai/client");
+const client = require("../ai/client");
+const { start, cancel, readSSE, describeStatus } = client;
 const { providerFor, NETLIST_SCHEMA, TRUNCATED } = require("../ai/providers");
 
 /** A ReadableStream-ish async iterable of Uint8Array chunks. */
@@ -289,6 +290,121 @@ test("the OpenAI-compatible adapter omits the bearer when there is no key", () =
   assert.equal(hosted.headers.authorization, "Bearer sk-1");
   // The system prompt leads the message list in this shape.
   assert.equal(hosted.body.messages[0].role, "system");
+});
+
+test("api.openai.com gets max_completion_tokens, every other host max_tokens", () => {
+  // OpenAI's o-series (and other reasoning) models reject `max_tokens` with a
+  // 400, so its own API needs the new name. Everything else — Ollama, LM
+  // Studio, vLLM, OpenRouter, a proxy — keeps the old one, because a server
+  // that does not know `max_completion_tokens` ignores it and the cap vanishes.
+  const p = providerFor("openai-compat");
+  const limitOf = (body) => ({
+    max_tokens: body.max_tokens,
+    max_completion_tokens: body.max_completion_tokens,
+  });
+  const hosts = [
+    ["https://api.openai.com", "max_completion_tokens"],
+    ["https://API.OpenAI.com/", "max_completion_tokens"],
+    ["http://localhost:11434", "max_tokens"],
+    ["", "max_tokens"], // blank → the local default
+    ["https://openrouter.ai/api", "max_tokens"],
+    ["https://api.openai.com.example.net", "max_tokens"],
+    ["https://example.net/api.openai.com", "max_tokens"],
+  ];
+  for (const [baseUrl, field] of hosts) {
+    const other =
+      field === "max_tokens" ? "max_completion_tokens" : "max_tokens";
+    const real = p.buildRequest({
+      apiKey: "k",
+      baseUrl,
+      system: "s",
+      messages: [],
+    }).body;
+    assert.equal(real[field], 16000, `${baseUrl || "(blank)"}: real request`);
+    assert.equal(other in real, false, `${baseUrl || "(blank)"}: not both`);
+
+    const ping = p.buildPing({ apiKey: "k", baseUrl }).body;
+    // One token everywhere but OpenAI's own API, where a reasoning model needs
+    // room to think before it can answer (the next test).
+    assert.equal(
+      ping[field],
+      field === "max_completion_tokens" ? 1024 : 1,
+      `${baseUrl || "(blank)"}: Test connection`,
+    );
+    assert.equal(
+      other in ping,
+      false,
+      `${baseUrl || "(blank)"}: ping not both`,
+    );
+  }
+
+  // A caller-supplied limit rides the same field.
+  const custom = p.buildRequest({
+    apiKey: "k",
+    baseUrl: "https://api.openai.com",
+    system: "s",
+    messages: [],
+    maxTokens: 2048,
+  }).body;
+  assert.deepEqual(limitOf(custom), {
+    max_tokens: undefined,
+    max_completion_tokens: 2048,
+  });
+
+  // Anthropic's field is its own and does not change.
+  const claude = providerFor("anthropic").buildRequest({
+    apiKey: "k",
+    baseUrl: "",
+    system: "s",
+    messages: [],
+  }).body;
+  assert.equal(claude.max_tokens, 16000);
+  assert.equal("max_completion_tokens" in claude, false);
+});
+
+test("Test connection: a reasoning model that ran out of budget was still reached", async () => {
+  // OpenAI counts hidden reasoning against `max_completion_tokens`, so a
+  // reasoning model (GPT-6) given a tiny ping budget answers 400 "Could not
+  // finish the message because max_tokens or model output limit was reached".
+  // The key, URL and model were all accepted to get that far — reachable.
+  const outOfBudget = JSON.stringify({
+    error: {
+      message:
+        "Could not finish the message because max_tokens or model output limit was reached. Please try again with higher max_tokens.",
+      type: "invalid_request_error",
+      param: null,
+      code: null,
+    },
+  });
+  const reply = (status, text) => async () => ({
+    ok: status >= 200 && status < 300,
+    status,
+    text: async () => text,
+  });
+  const run = (config, impl) =>
+    withFetch(impl, () => client.test({ config, apiKey: "k" }));
+  const openai = {
+    provider: "openai-compat",
+    baseUrl: "https://api.openai.com",
+    model: "gpt-6-x",
+  };
+
+  assert.deepEqual(await run(openai, reply(400, outOfBudget)), { ok: true });
+
+  // Anything else that is wrong with the request stays a failure.
+  for (const [status, text] of [
+    [400, '{"error":{"message":"Unsupported parameter: max_tokens"}}'],
+    [400, ""],
+    [401, outOfBudget], // the message with the wrong status is not this case
+    [404, "model not found"],
+  ]) {
+    const r = await run(openai, reply(status, text));
+    assert.equal(r.ok, false, `${status} ${text.slice(0, 30)}`);
+  }
+
+  // Anthropic's adapter has no such rule: its 400s are real failures.
+  const claude = await run(CONFIG, reply(400, outOfBudget));
+  assert.equal(claude.ok, false);
 });
 
 test("an unknown provider id resolves to nothing", () => {
