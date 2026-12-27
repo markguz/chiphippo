@@ -120,20 +120,23 @@ export function ghostOrient(ref, turns, params = null) {
 export class DeskPlacement {
   #host;
   #overlay;
-  /** The last ⌘C, in the three shapes a paste can take. A design outranks a
+  /** The last ⌘C, in the four shapes a paste can take. A design outranks a
       cluster, which outranks one part — set together, so exactly one is live.
       The DESIGN buffer deliberately OUTLIVES loadDocument, so a sub-assembly
-      copied on one desktop pastes onto another (Feature 240). */
+      copied on one desktop pastes onto another (Feature 240); a copied label
+      or note is just as portable, carrying only its words and its look. */
   #copyBuffer = null; // { ref, params }
   #clusterBuffer = null; // a captured multi-selection
   #designBuffer = null; // boards + what is on them + the wiring
+  #annotationBuffer = null; // { kind, text, fontSize, color, background }
 
   /**
    * @param {object} host - the controller: `doc`, the mutable `mode`,
    *   `deskView`, `viewport`, `ring`, `editingLocked`, `selection`, and the
    *   coordination hooks (`hideHover`, `emitDocChanged`, `mountBoard`,
    *   `mountPart`, `provisionMemory`, `mateStrips`, `partSeatAt`,
-   *   `holeAtWorld`, `trackAnnotationGhost`, `disarm*`, `deselect`).
+   *   `holeAtWorld`, `trackAnnotationGhost`, `armAnnotationPaste`, `disarm*`,
+   *   `deselect`).
    * @param {HTMLElement} overlay - the overlay layer every ghost lives in.
    */
   constructor(host, overlay) {
@@ -148,7 +151,16 @@ export class DeskPlacement {
 
   /** Whether a ⌘V would place anything. */
   get hasBuffer() {
-    return Boolean(this.#copyBuffer || this.#clusterBuffer || this.#designBuffer); // prettier-ignore
+    return Boolean(this.#copyBuffer || this.#clusterBuffer || this.#designBuffer || this.#annotationBuffer); // prettier-ignore
+  }
+
+  /** Forget everything copied — each ⌘C replaces the buffer wholesale, so
+      only ONE of the four is ever live. */
+  #clearBuffers() {
+    this.#copyBuffer = null;
+    this.#clusterBuffer = null;
+    this.#designBuffer = null;
+    this.#annotationBuffer = null;
   }
 
   enter(mode) {
@@ -300,10 +312,11 @@ export class DeskPlacement {
    * and brick, in the exact arrangement of the source; wires are never part of
    * a paste. A single selected part keeps the simpler one-off buffer. Either
    * way the copy is a brand-new part (its arrangement, none of its run-state) —
-   * see captureCluster / pasteComponent. A board, a wire, or nothing selected
-   * is ignored (returns false, so the native Edit-menu copy still serves text
-   * fields). The buffer deep-copies params, so later edits to the source never
-   * bleed in.
+   * see captureCluster / pasteComponent. A single LABEL or NOTE copies too:
+   * its text and its look, so the paste is the same words in the same size,
+   * colour and background. A wire, or nothing selected, is ignored (returns
+   * false, so the native Edit-menu copy still serves text fields). The buffer
+   * deep-copies params, so later edits to the source never bleed in.
    */
   copySelectedComponent() {
     // A marquee that took in BOARDS is a whole design (Feature 240): the
@@ -326,9 +339,8 @@ export class DeskPlacement {
         { boardIds, componentIds: [...this.#host.selection.parts] },
       );
       if (!clip) return false;
-      this.#designBuffer = clip;
-      this.#clusterBuffer = null; // the design wins the next paste
-      this.#copyBuffer = null;
+      this.#clearBuffers();
+      this.#designBuffer = clip; // the design wins the next paste
       return true;
     }
     if (this.#host.selection.parts.size > 0) {
@@ -337,20 +349,36 @@ export class DeskPlacement {
         .filter(Boolean);
       const cluster = captureCluster(this.#host.doc.boards, comps);
       if (!cluster) return false;
-      this.#clusterBuffer = cluster;
-      this.#copyBuffer = null; // the cluster wins the next paste
-      this.#designBuffer = null;
+      this.#clearBuffers();
+      this.#clusterBuffer = cluster; // the cluster wins the next paste
       return true;
     }
-    if (this.#host.selection.single?.kind !== "part") return false;
-    const comp = this.#host.doc.getComponent(this.#host.selection.single.id);
+    // A LABEL or NOTE picked on its own (an annotation can never join a
+    // multi-selection): its words and its look, nothing else. What it was
+    // anchored to is deliberately left behind — the paste anchors to whatever
+    // it is dropped over, as any new label does.
+    const single = this.#host.selection.single;
+    if (single?.kind === "annotation") {
+      const ann = this.#host.doc.getAnnotation(single.id);
+      if (!ann) return false;
+      this.#clearBuffers();
+      this.#annotationBuffer = {
+        kind: ann.kind,
+        text: ann.text ?? "",
+        fontSize: ann.fontSize ?? null,
+        color: ann.color ?? null,
+        background: ann.background ?? null,
+      };
+      return true;
+    }
+    if (single?.kind !== "part") return false;
+    const comp = this.#host.doc.getComponent(single.id);
     if (!comp) return false;
+    this.#clearBuffers();
     this.#copyBuffer = {
       ref: comp.ref,
       params: comp.params ? JSON.parse(JSON.stringify(comp.params)) : {},
     };
-    this.#clusterBuffer = null;
-    this.#designBuffer = null;
     return true;
   }
 
@@ -374,6 +402,10 @@ export class DeskPlacement {
     }
     if (this.#clusterBuffer) {
       this.armCluster(this.#clusterBuffer);
+      return true;
+    }
+    if (this.#annotationBuffer) {
+      this.#host.armAnnotationPaste(this.#annotationBuffer);
       return true;
     }
     const buf = this.#copyBuffer;

@@ -157,7 +157,7 @@ import { LcdView } from "./lcd-view.js";
 import { WireLayer } from "./wire-layer.js";
 import { PartPropertiesDialog, fieldLabel } from "./part-properties-dialog.js";
 import { SliderWindows } from "./slider-windows.js";
-import { AnnotationLayer } from "./annotation-layer.js";
+import { AnnotationLayer, applyAnnotationLook } from "./annotation-layer.js";
 import { SignalLayer } from "./signal-layer.js";
 import { IntegrationLayer } from "./integration-layer.js";
 import { IntegrationTools } from "./integration-tools.js";
@@ -710,6 +710,9 @@ export class DeskController {
         // An ANNOTATION ghost is armed by the annotation code below but tracked
         // through the one dispatcher, so placement hands that one kind back.
         trackAnnotationGhost: (e) => this.#trackAnnotationGhost(e),
+        // …and a PASTED one is armed from the copy buffer's words and look.
+        armAnnotationPaste: (clip) =>
+          this.armAnnotationPlacement(clip.kind, clip),
         trackSignalGhost: (e) => this.#trackSignalGhost(e),
         trackIntegrationGhost: (e) => this.#trackSignalGhost(e),
       },
@@ -2497,34 +2500,59 @@ export class DeskController {
 
   // ── Annotations: labels & notes (Feature 120) ────────────────────────────
 
-  /** Arm a place-annotation ghost that drops a label / note on click. */
-  armAnnotationPlacement(kind) {
+  /**
+   * Arm a place-annotation ghost that drops a label / note on click.
+   *
+   * With `content` — `{text, fontSize, color, background}`, what ⌘C copied off
+   * a label or note — it is a PASTE: the ghost shows those very words in that
+   * very look, and the drop writes them as they are, with no caption to type.
+   * Without it the drop is a fresh, empty one and opens its editor.
+   */
+  armAnnotationPlacement(kind, content = null) {
     if (this.#editingLocked) return;
     const ghost = el("div", {
       class: `annotation annotation--${kind} annotation-ghost`,
       hidden: true,
     });
-    ghost.append(
-      el("div", {
-        class: "annotation-text annotation-text--empty",
-        // The palette's own words for the two kinds — the ghost is the pick
-        // the user just made, so it has to read as the thing they clicked.
-        // Two literal keys rather than one computed one, so the catalog guard
-        // can see both (tests/i18n-catalogs.test.js reads literals only).
-        text:
-          kind === "note"
-            ? t("palette.annotation.note")
-            : t("palette.annotation.label"),
-      }),
-    );
+    if (content) applyAnnotationLook(ghost, content);
+    const text = el("div", { class: "annotation-text" });
+    if (content?.text) {
+      text.textContent = content.text;
+    } else {
+      text.classList.add("annotation-text--empty");
+      // The palette's own words for the two kinds — the ghost is the pick
+      // the user just made, so it has to read as the thing they clicked.
+      // Two literal keys rather than one computed one, so the catalog guard
+      // can see both (tests/i18n-catalogs.test.js reads literals only).
+      text.textContent =
+        kind === "note"
+          ? t("palette.annotation.note")
+          : t("palette.annotation.label");
+    }
+    ghost.append(text);
     this.#place.enter({
       kind: "place-annotation",
       annKind: kind,
+      content,
       ghost,
       pos: null,
       anchor: null,
       legal: true,
     });
+  }
+
+  /**
+   * ⌘X on a picked label or note: copy it, then take it off the desk — one
+   * undo step (the delete's), and ⌘V puts the same words back wherever the
+   * next click lands. Only annotations cut: a part's ⌘X is not a thing here,
+   * so any other pick (or none) leaves the key to the platform's text cut.
+   */
+  cutSelectedAnnotation() {
+    const picked = this.#sel.single;
+    if (picked?.kind !== "annotation") return false;
+    if (!this.copySelectedComponent()) return false;
+    this.removeAnnotation(picked.id);
+    return true;
   }
 
   /**
@@ -2586,12 +2614,21 @@ export class DeskController {
     return null;
   }
 
-  /** Drop a label / note; when anchored it rides its part. Opens the editor. */
-  addAnnotationAt(kind, x, y, anchor = null) {
-    const ann = this.#doc.addAnnotation(kind, x, y, "", { anchor });
+  /**
+   * Drop a label / note; when anchored it rides its part. A fresh one opens
+   * its editor to type the caption; a PASTE (`content`: the text and look a
+   * ⌘C took) arrives as it was, picked, with nothing left to type.
+   */
+  addAnnotationAt(kind, x, y, anchor = null, content = null) {
+    const ann = this.#doc.addAnnotation(kind, x, y, content?.text ?? "", {
+      anchor,
+      fontSize: content?.fontSize ?? null,
+      color: content?.color ?? null,
+      background: content?.background ?? null,
+    });
     this.#emitDocChanged("add annotation"); // AnnotationLayer renders it
     this.selectAnnotation(ann.id);
-    this.#annotationLayer.beginEdit(ann.id); // drop → type the caption
+    if (!content) this.#annotationLayer.beginEdit(ann.id); // drop → type the caption
     return ann;
   }
 
@@ -3686,9 +3723,13 @@ export class DeskController {
     // duplicate as a placement ghost. Consume the key only when there is
     // something to act on, so the native Edit-menu copy/paste still serves text
     // fields (this handler already returned above when a text input is focused).
+    // Cmd/Ctrl+X is the same as C for a picked label or note, then removes it.
     const accel = (e.metaKey || e.ctrlKey) && !e.altKey;
     if (accel && (e.key === "c" || e.key === "C")) {
       return this.copySelectedComponent();
+    }
+    if (accel && (e.key === "x" || e.key === "X") && !dragging) {
+      return this.cutSelectedAnnotation();
     }
     if (accel && (e.key === "v" || e.key === "V") && !dragging) {
       return this.pasteComponent();
@@ -7448,7 +7489,7 @@ export class DeskController {
     } else if (m.kind === "place-brick") {
       this.addBrickAt(m.ref, m.pos.x, m.pos.y, m.params);
     } else if (m.kind === "place-annotation") {
-      this.addAnnotationAt(m.annKind, m.pos.x, m.pos.y, m.anchor);
+      this.addAnnotationAt(m.annKind, m.pos.x, m.pos.y, m.anchor, m.content);
     } else if (m.kind === "place-signal") {
       this.addSignal(); // the click point is deliberately discarded
     } else if (m.kind === "place-integration") {

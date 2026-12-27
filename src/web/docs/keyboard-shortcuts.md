@@ -58,7 +58,8 @@ Components](components.md#moving-several-parts-at-once) covers moving one.
 | `R` | Rotate or flip the part being placed or selected — see [Chips & Components](components.md) for the exact behavior per part type |
 | `R` (Output/Input tag) | Turn the tag being dragged, or the selected tag, a quarter-turn |
 | `F` | Flip an LED's polarity while its placement ghost is armed |
-| `Cmd+C` | Copy the selection — one part, a whole multi-selection of parts, or (if it includes boards) the whole sub-assembly |
+| `Cmd+C` | Copy the selection — one part, a whole multi-selection of parts, or (if it includes boards) the whole sub-assembly — or one label or note, with its look |
+| `Cmd+X` | Cut the selected label or note (copy it and remove it); other things don't cut |
 | `Cmd+V` | Paste a copy as a new placement ghost |
 
 ## View

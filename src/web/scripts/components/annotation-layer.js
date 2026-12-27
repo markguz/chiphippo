@@ -39,6 +39,29 @@ import { clear, el } from "../dom.js";
 import { PX_PER_UNIT } from "../desk/desk-geometry.js";
 import { t } from "../i18n.js";
 
+/**
+ * Put a label's or note's look on its box (model/annotation-style.js): each of
+ * `fontSize`, `color` and `background` is optional, and an absent one leaves
+ * the stylesheet's own default in force. All three ride the BOX as custom
+ * properties so the inline editor, which swaps in for the text inside it,
+ * takes the same size — what is typed is what will be drawn. Shared with the
+ * paste ghost, which must look exactly as the dropped label will.
+ *
+ * @param {HTMLElement} box
+ * @param {{fontSize?: number|null, color?: string|null,
+ *   background?: string|null}} look
+ */
+export function applyAnnotationLook(box, look) {
+  if (look.color) box.style.setProperty("--annotation-color", look.color);
+  if (look.fontSize) {
+    box.style.setProperty("--annotation-size", `${look.fontSize}px`);
+  }
+  if (look.background) {
+    box.style.setProperty("--annotation-bg", look.background);
+    box.classList.add("annotation--filled");
+  }
+}
+
 export class AnnotationLayer {
   #layer;
   #doc;
@@ -116,18 +139,7 @@ export class AnnotationLayer {
       dataset: { annId: ann.id },
     });
     if (ann.anchor) box.classList.add("annotation--anchored");
-    // The look (model/annotation-style.js): each is optional, and an absent one
-    // leaves the stylesheet's own default in force. All three ride the BOX as
-    // custom properties so the inline editor, which swaps in for the text
-    // inside it, takes the same size — what is typed is what will be drawn.
-    if (ann.color) box.style.setProperty("--annotation-color", ann.color);
-    if (ann.fontSize) {
-      box.style.setProperty("--annotation-size", `${ann.fontSize}px`);
-    }
-    if (ann.background) {
-      box.style.setProperty("--annotation-bg", ann.background);
-      box.classList.add("annotation--filled");
-    }
+    applyAnnotationLook(box, ann);
     box.style.left = `${x * PX_PER_UNIT}px`;
     box.style.top = `${y * PX_PER_UNIT}px`;
     box.classList.toggle("annotation--selected", ann.id === this.#selectedId);

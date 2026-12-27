@@ -1836,6 +1836,237 @@ test("selecting an annotation and pressing Delete removes it", () => {
   assert.equal(doc.annotations.length, 0);
 });
 
+// ── Annotation copy / cut / paste ────────────────────────────────────────────
+
+/** The chord for ⌘/Ctrl + `k` — the way these tests press it. */
+const accel = (k) => key(k, { ctrlKey: true });
+
+/** The look a copy has to carry across. */
+const LOOK = { fontSize: 24, color: "#d04a4a", background: "#f2f2f2" };
+
+/**
+ * A desk holding one label or note — styled, unless `look` is null — and
+ * picked, with its history in hand so ⌘Z means something.
+ */
+async function clipDesk({ kind = "label", look = LOOK } = {}) {
+  resetDom();
+  const { HistoryStore } = await import("../model/history-store.js");
+  const doc = new DeskDoc(null);
+  const world = { x: 0, y: 0 };
+  const desk = makeDesk(doc, world);
+  const ann = doc.addAnnotation(kind, 10, -8, "check the pull-up", look ?? {});
+  desk.controller.loadDocument(doc.toJSON(), { history: new HistoryStore() });
+  desk.controller.selectAnnotation(ann.id);
+  return { doc, ann, ...desk };
+}
+
+const ghost = () => document.querySelector(".annotation-ghost");
+
+test("copy, then paste: the same words in the same look land where you click", async () => {
+  const { doc, controller, viewport, world, ann } = await clipDesk();
+  let changes = 0;
+  window.addEventListener("chiphippo:doc-changed", () => changes++);
+
+  assert.equal(
+    controller.handleKeyDown(accel("c")),
+    true,
+    "a picked label copies",
+  );
+  assert.equal(changes, 0, "a copy changes nothing");
+  assert.equal(doc.annotations.length, 1);
+
+  assert.equal(controller.handleKeyDown(accel("v")), true);
+  assert.ok(controller.placementArmed, "paste arms a ghost, as a part's does");
+  // The ghost is the label as it will land — words and look both.
+  assert.equal(ghost().querySelector(".annotation-text").textContent, "check the pull-up"); // prettier-ignore
+  assert.equal(ghost().style.getPropertyValue("--annotation-size"), "24px");
+  assert.equal(ghost().style.getPropertyValue("--annotation-color"), "#d04a4a");
+  assert.equal(ghost().style.getPropertyValue("--annotation-bg"), "#f2f2f2");
+  assert.ok(ghost().classList.contains("annotation--filled"));
+
+  placeClick(viewport, world, { x: 30, y: -20 });
+  assert.equal(doc.annotations.length, 2);
+  const pasted = doc.annotations.find((a) => a.id !== ann.id);
+  assert.equal(pasted.kind, "label");
+  assert.equal(pasted.text, "check the pull-up");
+  assert.deepEqual(
+    { size: pasted.fontSize, color: pasted.color, bg: pasted.background },
+    { size: 24, color: "#d04a4a", bg: "#f2f2f2" },
+  );
+  assert.deepEqual({ x: pasted.x, y: pasted.y }, { x: 30, y: -20 });
+  assert.equal(pasted.anchor, undefined, "dropped on open desk");
+  assert.ok(!controller.placementArmed);
+  assert.equal(
+    document.querySelector(".annotation-editor"),
+    null,
+    "nothing left to type",
+  );
+  assert.equal(doc.getAnnotation(ann.id).x, 10, "the original did not move");
+  assert.equal(changes, 1, "the drop is one change");
+});
+
+test("a note pastes as a note", async () => {
+  const { doc, controller, viewport, world } = await clipDesk({ kind: "note" });
+  controller.handleKeyDown(accel("c"));
+  controller.handleKeyDown(accel("v"));
+  assert.ok(ghost().classList.contains("annotation--note"));
+  placeClick(viewport, world, { x: 4, y: 4 });
+  assert.deepEqual(
+    doc.annotations.map((a) => a.kind),
+    ["note", "note"],
+  );
+});
+
+test("a label with the default look pastes with the default look — nothing stored", async () => {
+  const { doc, controller, viewport, world, ann } = await clipDesk({
+    look: null,
+  });
+  controller.handleKeyDown(accel("c"));
+  controller.handleKeyDown(accel("v"));
+  placeClick(viewport, world, { x: 4, y: 4 });
+  const pasted = doc.annotations.find((a) => a.id !== ann.id);
+  for (const field of ["fontSize", "color", "background"]) {
+    assert.equal(field in pasted, false, `${field} stays absent`);
+  }
+});
+
+test("the copy stays in hand: ⌘V again stamps another", async () => {
+  const { doc, controller, viewport, world } = await clipDesk();
+  controller.handleKeyDown(accel("c"));
+  for (const x of [20, 40, 60]) {
+    assert.equal(controller.handleKeyDown(accel("v")), true);
+    placeClick(viewport, world, { x, y: 0 });
+  }
+  assert.equal(doc.annotations.length, 4);
+  assert.deepEqual(
+    doc.annotations.map((a) => a.text),
+    Array(4).fill("check the pull-up"),
+  );
+});
+
+test("pasting over a part anchors the copy to it, like any new label", async () => {
+  const { doc, controller, viewport, world } = await clipDesk();
+  controller.addBoardAt("pins-full", 0, 0);
+  const chip = controller.addComponentAt("74LS00", "bb1", "e5");
+  controller.selectAnnotation(doc.annotations[0].id);
+  controller.handleKeyDown(accel("c"));
+  controller.handleKeyDown(accel("v"));
+  placeClick(viewport, world, { x: 8, y: ROW.e }); // over the chip body
+  const pasted = doc.annotations.at(-1);
+  assert.equal(pasted.anchor, chip.id);
+  assert.equal(pasted.fontSize, 24, "…and still in its look");
+});
+
+test("a copy of an ANCHORED label leaves the anchor behind", async () => {
+  const { doc, controller, viewport, world } = await clipDesk();
+  controller.addBoardAt("pins-full", 0, 0);
+  const chip = controller.addComponentAt("74LS00", "bb1", "e5");
+  const anchored = doc.addAnnotation("label", 8, ROW.e, "on the chip", { anchor: chip.id }); // prettier-ignore
+  window.dispatchEvent(new CustomEvent("chiphippo:doc-changed"));
+  controller.selectAnnotation(anchored.id);
+  controller.handleKeyDown(accel("c"));
+  controller.handleKeyDown(accel("v"));
+  placeClick(viewport, world, { x: 50, y: 50 }); // open desk
+  assert.equal(doc.annotations.at(-1).text, "on the chip");
+  assert.equal(doc.annotations.at(-1).anchor, undefined);
+});
+
+test("cut: the label comes off the desk, ⌘V puts the same one back, ⌘Z undoes the cut in one step", async () => {
+  const { doc, controller, viewport, world, ann } = await clipDesk();
+
+  assert.equal(
+    controller.handleKeyDown(accel("x")),
+    true,
+    "a picked label cuts",
+  );
+  assert.equal(doc.annotations.length, 0, "…and is gone");
+
+  controller.handleKeyDown(accel("v"));
+  placeClick(viewport, world, { x: 33, y: 3 });
+  assert.equal(doc.annotations.length, 1);
+  const [back] = doc.annotations;
+  assert.equal(back.text, "check the pull-up");
+  assert.equal(back.fontSize, 24);
+  assert.deepEqual({ x: back.x, y: back.y }, { x: 33, y: 3 });
+
+  controller.undo(); // the paste
+  assert.equal(doc.annotations.length, 0);
+  controller.undo(); // the cut — ONE step
+  assert.equal(doc.annotations.length, 1);
+  assert.equal(doc.annotations[0].id, ann.id);
+  assert.deepEqual({ x: doc.annotations[0].x, y: doc.annotations[0].y }, { x: 10, y: -8 }); // prettier-ignore
+  assert.equal(doc.annotations[0].color, "#d04a4a");
+});
+
+test("cut leaves the key alone when no label or note is picked", async () => {
+  const { doc, controller } = await clipDesk();
+  controller.addBoardAt("pins-full", 0, 0);
+  const chip = controller.addComponentAt("74LS00", "bb1", "e5");
+
+  controller.deselect();
+  assert.equal(controller.handleKeyDown(accel("x")), false, "nothing picked");
+  controller.selectComponent(chip.id);
+  assert.equal(
+    controller.handleKeyDown(accel("x")),
+    false,
+    "a part has no cut",
+  );
+  assert.ok(doc.getComponent(chip.id), "the part is still there");
+  assert.equal(doc.annotations.length, 1);
+  // …and with nothing picked, copy and paste are not consumed either.
+  controller.deselect();
+  assert.equal(controller.handleKeyDown(accel("c")), false);
+});
+
+test("a later copy of something else replaces the label in hand", async () => {
+  const { doc, controller } = await clipDesk();
+  controller.addBoardAt("pins-full", 0, 0);
+  const chip = controller.addComponentAt("74LS00", "bb1", "e5");
+
+  controller.handleKeyDown(accel("c")); // the label
+  controller.selectComponent(chip.id);
+  controller.handleKeyDown(accel("c")); // …then the chip
+  controller.deselect();
+  controller.handleKeyDown(accel("v"));
+  assert.equal(ghost(), null, "no label ghost: the chip is what was copied");
+  assert.ok(document.querySelector(".part-ghost"), "a chip ghost instead");
+  assert.equal(doc.annotations.length, 1);
+});
+
+test("a copy made on one desktop pastes onto another", async () => {
+  const { doc, controller, viewport, world } = await clipDesk();
+  controller.handleKeyDown(accel("c"));
+  controller.loadDocument(new DeskDoc(null).toJSON()); // another project tab
+  assert.equal(doc.annotations.length, 0, "an empty desk");
+
+  assert.equal(controller.handleKeyDown(accel("v")), true);
+  placeClick(viewport, world, { x: 5, y: 5 });
+  assert.equal(doc.annotations.length, 1);
+  assert.equal(doc.annotations[0].text, "check the pull-up");
+  assert.equal(doc.annotations[0].background, "#f2f2f2");
+});
+
+test("while the circuit runs a label cannot be cut or pasted — and a copy is still harmless", async () => {
+  const { doc, controller } = await clipDesk();
+  controller.handleKeyDown(accel("c")); // in hand before the run
+  controller.setEditingLocked(true);
+
+  assert.equal(controller.handleKeyDown(accel("x")), false);
+  assert.equal(doc.annotations.length, 1, "still on the desk");
+  assert.equal(controller.handleKeyDown(accel("v")), false);
+  assert.equal(ghost(), null, "no ghost while running");
+  assert.ok(!controller.placementArmed);
+});
+
+test("typing in a text field keeps ⌘X / ⌘C / ⌘V for the text, not the desk", async () => {
+  const { doc, controller } = await clipDesk();
+  for (const k of ["x", "c", "v"]) {
+    const e = key(k, { ctrlKey: true, target: { tagName: "TEXTAREA" } });
+    assert.equal(controller.handleKeyDown(e), false, `${k} is the field's`);
+  }
+  assert.equal(doc.annotations.length, 1, "the label stayed put");
+});
+
 test("an anchored label rides a committed chip drag", () => {
   resetDom();
   const doc = new DeskDoc(null);

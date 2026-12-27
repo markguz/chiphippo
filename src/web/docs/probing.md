@@ -126,6 +126,24 @@ colour does not change with the theme the way the default does. The 3D view
 shows each annotation's size and text colour; backgrounds are only drawn on the
 desk.
 
+### Copy, cut and paste
+
+Click a label or note to pick it, then:
+
+- `Cmd/Ctrl+C` **copies** it — its text *and* its look (size, colour and
+  background).
+- `Cmd/Ctrl+X` **cuts** it: the same copy, and the annotation comes off the
+  desk. One **Undo** puts it back where it was.
+- `Cmd/Ctrl+V` arms a placement ghost showing the copied words in the copied
+  look. Click to drop it; it arrives as it was, with nothing to retype. As with
+  a new annotation, dropping it on top of a part anchors it to that part. The
+  copy stays in hand, so pasting again stamps another, and it carries over to
+  another desktop (project tab).
+
+Annotations copy one at a time. Copying a part or a selection works as it
+always has, and a label **anchored** to a part still travels when a whole design
+(its boards included) is copied.
+
 Annotations are pure decoration — they carry no electrical meaning and are
 invisible to the netlist, occupancy, and the simulator.
 
